@@ -408,6 +408,25 @@ void Backend::redo()
     emit dirtyChanged();
 }
 
+void Backend::clearMarks()
+{
+    if (m_marks.isEmpty() && m_undoStack.isEmpty() && m_redoStack.isEmpty() && !hasDraft())
+        return;
+    const QList<int> pages = m_marks.keys();
+    m_marks.clear();
+    m_undoStack.clear();
+    m_redoStack.clear();
+    m_erased.clear();
+    if (hasDraft()) {
+        m_draft = Annotation();
+        emit draftChanged();
+    }
+    for (int page : pages)
+        emit pageAnnotationsChanged(page);
+    emit historyChanged();
+    emit dirtyChanged();
+}
+
 const QList<Annotation> &Backend::itemsOnPage(int page) const
 {
     static const QList<Annotation> empty;

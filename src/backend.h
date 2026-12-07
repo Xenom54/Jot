@@ -91,6 +91,9 @@ public:
     Q_INVOKABLE void placeText(int page, qreal x, qreal y, const QString &text);
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
+    // Drops every mark and the whole history: what the unsaved-changes
+    // dialog's Discard means.
+    Q_INVOKABLE void clearMarks();
 
     // The marks on one page, for the on-screen painter and the tests.
     const QList<Annotation> &itemsOnPage(int page) const;

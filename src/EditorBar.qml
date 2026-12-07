@@ -82,6 +82,10 @@ Rectangle {
         setToolWidth(widths[index]);
     }
 
+    // The Row is centered inside the bar, so the bar's width comes from the
+    // Row — without this the bar is zero pixels wide and, while its children
+    // still paint, no mouse event can ever reach them.
+    implicitWidth: row.implicitWidth + 20
     implicitHeight: 52
     radius: theme.radius
     color: "#1c1c1e"
@@ -97,7 +101,6 @@ Rectangle {
             objectName: "openButton"
             icon: Icons.open
             toolTipText: qsTr("Open a PDF") + " (Ctrl+O)"
-            onClicked: bar.openRequested()
         }
 
         Rectangle { width: 1; height: 26; color: "#333338" }
@@ -121,26 +124,53 @@ Rectangle {
 
         Rectangle { width: 1; height: 26; color: "#333338" }
 
-        Row {
-            spacing: 5
+        Column {
+            spacing: 4
             visible: backend.tool !== bar.eraserTool
-            topPadding: 13
+            topPadding: 5
 
-            Repeater {
-                model: bar.paletteColors
-                delegate: Rectangle {
-                    required property var modelData
-                    width: 22
-                    height: 22
-                    radius: 11
-                    color: modelData
-                    border.color: bar.accent
-                    border.width: Qt.color(modelData).toString().toUpperCase()
-                                  === bar.toolColor().toString().toUpperCase() ? 2 : 0
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    TapHandler {
-                        gesturePolicy: TapHandler.ReleaseWithinParent
-                        onTapped: bar.setToolColor(modelData)
+            Row {
+                spacing: 4
+                Repeater {
+                    model: Math.min(6, bar.paletteColors.length)
+                    delegate: Rectangle {
+                        required property int index
+                        width: 18
+                        height: 18
+                        radius: 9
+                        color: bar.paletteColors[index]
+                        border.color: bar.accent
+                        border.width: Qt.color(bar.paletteColors[index]).toString().toUpperCase()
+                                      === bar.toolColor().toString().toUpperCase() ? 2 : 0
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: bar.setToolColor(bar.paletteColors[index])
+                        }
+                    }
+                }
+            }
+
+            Row {
+                spacing: 4
+                Repeater {
+                    model: Math.max(0, bar.paletteColors.length - 6)
+                    delegate: Rectangle {
+                        required property int index
+                        width: 18
+                        height: 18
+                        radius: 9
+                        color: bar.paletteColors[6 + index]
+                        border.color: bar.accent
+                        border.width: Qt.color(bar.paletteColors[6 + index]).toString().toUpperCase()
+                                      === bar.toolColor().toString().toUpperCase() ? 2 : 0
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: bar.setToolColor(bar.paletteColors[6 + index])
+                        }
                     }
                 }
             }
@@ -163,10 +193,11 @@ Rectangle {
                         radius: width / 2
                         color: bar.activeWidthIndex() === index ? bar.accent : "#9a9aa0"
                     }
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    TapHandler {
-                        gesturePolicy: TapHandler.ReleaseWithinParent
-                        onTapped: bar.setToolWidth(bar.toolWidths()[index])
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: bar.setToolWidth(bar.toolWidths()[index])
                     }
                 }
             }

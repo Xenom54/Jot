@@ -22,21 +22,23 @@ Rectangle {
     implicitWidth: iconOnly ? 36 : row.implicitWidth + 28
     implicitHeight: iconOnly ? 36 : 34
     radius: theme.radius
-    color: primary ? accent : (hover.hovered && enabled ? "#3a3a3d" : "#2c2c2f")
+    color: primary ? accent : (clickArea.containsMouse && enabled ? "#3a3a3d" : "#2c2c2f")
     border.color: active ? accent : "transparent"
     border.width: active ? 2 : 0
     opacity: enabled ? 1 : 0.4
 
-    HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
-    // ReleaseWithinParent takes an exclusive grab on press, so a click lands
-    // on the button even above an accepting MouseArea (the dialog's
-    // click-blocker) — the passive default lets that MouseArea cancel the tap.
-    TapHandler {
-        gesturePolicy: TapHandler.ReleaseWithinParent
-        onTapped: button.clicked()
+    // A plain MouseArea: the grab is deterministic, so a click lands on the
+    // button even above an accepting MouseArea (the dialog's click-blocker) —
+    // passive pointer handlers let that MouseArea cancel the tap.
+    MouseArea {
+        id: clickArea
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        enabled: button.enabled
     }
 
-    ToolTip.visible: toolTipText !== "" && hover.hovered
+    ToolTip.visible: toolTipText !== "" && clickArea.containsMouse
     ToolTip.text: toolTipText
     ToolTip.delay: 600
 

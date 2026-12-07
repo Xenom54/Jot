@@ -183,6 +183,29 @@ private slots:
         QCOMPARE(harness.backend.itemsOnPage(0).first().kind, Annotation::Pen);
     }
 
+    void clearMarksDropsEverything()
+    {
+        QTemporaryDir dir;
+        Harness harness;
+        QVERIFY(harness.open(makeSamplePdf(dir.filePath("sample.pdf"))));
+
+        harness.backend.beginStroke(0, 50, 50);
+        harness.backend.extendStroke(60, 55);
+        harness.backend.endStroke();
+        harness.backend.placeText(0, 10, 10, "Hi");
+        QCOMPARE(harness.backend.markCount(0), 2);
+        QVERIFY(harness.backend.dirty());
+
+        harness.backend.clearMarks();
+        QCOMPARE(harness.backend.markCount(0), 0);
+        QVERIFY(!harness.backend.dirty());
+        QVERIFY(!harness.backend.canUndo());
+        QVERIFY(!harness.backend.canRedo());
+
+        harness.backend.placeText(0, 10, 10, "Again");
+        QVERIFY(harness.backend.dirty());
+    }
+
     void savingWritesAnAnnotatedCopy()
     {
         QTemporaryDir dir;

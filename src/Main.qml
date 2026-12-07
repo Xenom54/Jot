@@ -30,13 +30,14 @@ ApplicationWindow {
     property int currentPage: 0
     property var pendingAction: null
 
-    // The palette every tool picks from; the accent leads it, so marks can
-    // follow the theme — and no swatch is repeated when the accent is already
-    // one of the fixed colors.
+    // The palette every tool picks from: ten fixed marker colors plus the
+    // theme accent, deduped by value, so no swatch is ever shown twice.
     readonly property var paletteColors: {
-        const fixed = [theme.accent, "#ff6b6b", "#51cf66", "#4dabf7", "#f8f9fa", "#212529"];
+        const fixed = ["#ff6b6b", "#ff8c42", "#f5d90a", "#51cf66", "#38d9c6",
+                       "#4dabf7", "#9775fa", "#ff66c4", "#f8f9fa", "#212529"];
+        const all = [theme.accent].concat(fixed);
         const unique = [];
-        for (const color of fixed) {
+        for (const color of all) {
             const value = Qt.color(color).toString().toUpperCase();
             if (!unique.some(function (existing) {
                     return Qt.color(existing).toString().toUpperCase() === value;
@@ -65,6 +66,8 @@ ApplicationWindow {
     }
 
     // Run an action, but first ask about unsaved marks when there are any.
+    // Actions close through the window's own close event — never Qt.quit() —
+    // because accepting the close event is what this desktop honors.
     function withSave(action) {
         if (!backend.hasDocument || !backend.dirty) {
             action();
@@ -74,9 +77,10 @@ ApplicationWindow {
         unsavedDialog.visible = true;
     }
 
-    // The dialog's Discard: drop the unsaved marks and continue whatever was
-    // asked — opening another PDF, or quitting.
+    // The dialog's Discard: really drop the marks and the history, then go on
+    // with whatever was asked — opening another PDF, or closing.
     function discardChanges() {
+        backend.clearMarks();
         unsavedDialog.visible = false;
         if (pendingAction) {
             const run = pendingAction;
@@ -86,16 +90,21 @@ ApplicationWindow {
     }
 
     onWidthChanged: if (!userZoomed) fitZoom()
-    // Super+W and the X ask first while marks are unsaved. Asking a second
-    // time closes for good, so the window can never be trapped by its own
-    // dialog.
+    // Super+W and the X close through the window's own close event: accept it
+    // whenever there is nothing unsaved, ask first when there is, and accept
+    // it unconditionally when asked a second time — the window must never be
+    // trapped by its own dialog.
     onClosing: function (close) {
         if (unsavedDialog.visible) {
             close.accepted = true;
             return;
         }
-        close.accepted = false;
-        withSave(function () { Qt.quit() });
+        if (backend.hasDocument && backend.dirty) {
+            close.accepted = false;
+            withSave(function () { win.close() });
+            return;
+        }
+        close.accepted = true;
     }
 
     Connections {
@@ -142,7 +151,7 @@ ApplicationWindow {
     Shortcut { sequence: "PgUp"; context: Qt.ApplicationShortcut; onActivated: win.scrollToPage(win.currentPage - 1) }
     Shortcut { sequence: "Space"; context: Qt.ApplicationShortcut; enabled: !win.textEditing; onActivated: win.scrollToPage(win.currentPage + 1) }
     Shortcut { sequence: "?"; context: Qt.ApplicationShortcut; enabled: !win.textEditing; onActivated: win.helpVisible = !win.helpVisible }
-    Shortcut { sequences: ["Q", "Ctrl+Q"]; context: Qt.ApplicationShortcut; enabled: !win.textEditing; onActivated: win.withSave(function () { Qt.quit() }) }
+    Shortcut { sequences: ["Q", "Ctrl+Q"]; context: Qt.ApplicationShortcut; enabled: !win.textEditing; onActivated: win.withSave(function () { win.close() }) }
     Shortcut { sequence: "B"; context: Qt.ApplicationShortcut; onActivated: win.barsHidden = !win.barsHidden }
     Shortcut { sequence: "Esc"; context: Qt.ApplicationShortcut; onActivated: {
         if (win.helpVisible)
@@ -201,7 +210,6 @@ ApplicationWindow {
             accent: theme.accent
             enabled: backend.hasDocument
             opacity: backend.hasDocument ? 1 : 0.4
-            onOpenRequested: win.withSave(function () { backend.open() })
             onSaveRequested: backend.save()
         }
 
@@ -274,10 +282,11 @@ ApplicationWindow {
                 color: "#b0b0b6"
                 font.pixelSize: 12
             }
-            HoverHandler { cursorShape: Qt.PointingHandCursor }
-            TapHandler {
-                gesturePolicy: TapHandler.ReleaseWithinParent
-                onTapped: win.barsHidden = false
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: win.barsHidden = false
             }
         }
 
@@ -401,7 +410,6 @@ ApplicationWindow {
                 }
             }
 
-            onVisibleChanged: if (visible) saveButton.forceActiveFocus()
 
             Rectangle {
                 anchors.centerIn: parent
