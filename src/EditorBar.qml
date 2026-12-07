@@ -138,7 +138,10 @@ Rectangle {
                     border.width: Qt.color(modelData).toString().toUpperCase()
                                   === bar.toolColor().toString().toUpperCase() ? 2 : 0
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: bar.setToolColor(modelData) }
+                    TapHandler {
+                        gesturePolicy: TapHandler.ReleaseWithinParent
+                        onTapped: bar.setToolColor(modelData)
+                    }
                 }
             }
         }
@@ -162,6 +165,7 @@ Rectangle {
                     }
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
                     TapHandler {
+                        gesturePolicy: TapHandler.ReleaseWithinParent
                         onTapped: bar.setToolWidth(bar.toolWidths()[index])
                     }
                 }

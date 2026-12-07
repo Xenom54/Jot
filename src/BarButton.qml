@@ -28,7 +28,13 @@ Rectangle {
     opacity: enabled ? 1 : 0.4
 
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
-    TapHandler { onTapped: button.clicked() }
+    // ReleaseWithinParent takes an exclusive grab on press, so a click lands
+    // on the button even above an accepting MouseArea (the dialog's
+    // click-blocker) — the passive default lets that MouseArea cancel the tap.
+    TapHandler {
+        gesturePolicy: TapHandler.ReleaseWithinParent
+        onTapped: button.clicked()
+    }
 
     ToolTip.visible: toolTipText !== "" && hover.hovered
     ToolTip.text: toolTipText

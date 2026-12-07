@@ -268,7 +268,10 @@ ApplicationWindow {
                 font.pixelSize: 12
             }
             HoverHandler { cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: win.barsHidden = false }
+            TapHandler {
+                gesturePolicy: TapHandler.ReleaseWithinParent
+                onTapped: win.barsHidden = false
+            }
         }
 
         // ---- Empty state ----
@@ -382,7 +385,14 @@ ApplicationWindow {
             anchors.fill: parent
             color: "#000000cc"
 
-            MouseArea { anchors.fill: parent }  // clicks stop here
+            MouseArea {
+                anchors.fill: parent
+                // Clicking outside the card is a cancel, like the Esc key.
+                onClicked: {
+                    unsavedDialog.visible = false;
+                    win.pendingAction = null;
+                }
+            }
 
             onVisibleChanged: if (visible) saveButton.forceActiveFocus()
 
