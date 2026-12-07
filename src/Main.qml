@@ -86,7 +86,14 @@ ApplicationWindow {
     }
 
     onWidthChanged: if (!userZoomed) fitZoom()
+    // Super+W and the X ask first while marks are unsaved. Asking a second
+    // time closes for good, so the window can never be trapped by its own
+    // dialog.
     onClosing: function (close) {
+        if (unsavedDialog.visible) {
+            close.accepted = true;
+            return;
+        }
         close.accepted = false;
         withSave(function () { Qt.quit() });
     }
