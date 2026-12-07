@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Jot
+Comment=Draw on, highlight, and mark up PDFs
+Exec=jot %f
+Icon=jot
+Terminal=false
+Categories=Utility;Office;Graphics;
+MimeType=application/pdf;
+StartupWMClass=jot

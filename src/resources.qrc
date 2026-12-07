@@ -1,0 +1,11 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="Main.qml">Main.qml</file>
+        <file alias="PageView.qml">PageView.qml</file>
+        <file alias="EditorBar.qml">EditorBar.qml</file>
+        <file alias="BarButton.qml">BarButton.qml</file>
+        <file alias="KeyHints.qml">KeyHints.qml</file>
+        <file alias="icons.js">icons.js</file>
+        <file alias="i18n/en.json">i18n/en.json</file>
+    </qresource>
+</RCC>
