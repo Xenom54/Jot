@@ -18,6 +18,7 @@ Rectangle {
         { key: "Ctrl+Shift+S", action: qsTr("Save a copy somewhere else") },
         { key: "+ · − · Ctrl+0", action: qsTr("Zoom in, zoom out, fit the width") },
         { key: "← · → · Space", action: qsTr("Previous page, next page") },
+        { key: "B", action: qsTr("Show and hide the tool bars") },
         { key: "?", action: qsTr("Show and hide this card") },
         { key: "Q", action: qsTr("Quit") }
     ]

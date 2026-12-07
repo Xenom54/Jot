@@ -93,6 +93,8 @@ Rectangle {
         spacing: 6
 
         BarButton {
+            id: openButton
+            objectName: "openButton"
             icon: Icons.open
             toolTipText: qsTr("Open a PDF") + " (Ctrl+O)"
             onClicked: bar.openRequested()

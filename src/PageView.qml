@@ -121,6 +121,13 @@ Item {
             selectedTextColor: theme.accentForeground
             wrapMode: TextArea.Wrap
             placeholderText: qsTr("Type text…")
+            // No padding: the box's top-left is where the placed text starts,
+            // so what you see while typing is where the mark lands.
+            leftPadding: 0
+            topPadding: 0
+            rightPadding: 6
+            bottomPadding: 4
+            font.hintingPreference: Font.PreferNoHinting
             background: Rectangle {
                 border.color: theme.accent
                 border.width: 1
@@ -143,10 +150,14 @@ Item {
                     backend.placeText(page.pageIndex, textPos.x / page.viewScale,
                                       textPos.y / page.viewScale, textEditor.text);
                 textEditor.visible = false;
+                // A hidden editor must not keep the window's focus, or it
+                // would swallow every shortcut typed afterwards.
+                textEditor.focus = false;
             }
 
             function cancel() {
                 textEditor.visible = false;
+                textEditor.focus = false;
             }
 
             x: textPos.x

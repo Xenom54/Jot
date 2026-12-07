@@ -132,8 +132,12 @@ bool PortalFilePicker::connectToRequestPath(const QString &path) {
 
 void PortalFilePicker::requestFile(const QString &method, const QString &title,
                                    QVariantMap options, Action action) {
-    if (m_pendingAction != Action::None)
+    // A request that never got a response (a chooser that died, say) would
+    // otherwise block every later dialog silently.
+    if (m_pendingAction != Action::None) {
+        emit failed(tr("A file dialog is already open — finish or cancel it first."));
         return;
+    }
 
     QDBusConnection bus = QDBusConnection::sessionBus();
     QDBusInterface portal(QStringLiteral("org.freedesktop.portal.Desktop"),

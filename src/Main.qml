@@ -24,14 +24,27 @@ ApplicationWindow {
 
     property bool helpVisible: false
     property bool textEditing: false
+    property bool barsHidden: false
     property real zoom: 1
     property bool userZoomed: false
     property int currentPage: 0
     property var pendingAction: null
 
     // The palette every tool picks from; the accent leads it, so marks can
-    // follow the theme.
-    readonly property var paletteColors: [theme.accent, "#ff6b6b", "#51cf66", "#4dabf7", "#f8f9fa", "#212529"]
+    // follow the theme — and no swatch is repeated when the accent is already
+    // one of the fixed colors.
+    readonly property var paletteColors: {
+        const fixed = [theme.accent, "#ff6b6b", "#51cf66", "#4dabf7", "#f8f9fa", "#212529"];
+        const unique = [];
+        for (const color of fixed) {
+            const value = Qt.color(color).toString().toUpperCase();
+            if (!unique.some(function (existing) {
+                    return Qt.color(existing).toString().toUpperCase() === value;
+                }))
+                unique.push(color);
+        }
+        return unique;
+    }
 
     function fitZoom() {
         if (!backend.hasDocument)
@@ -59,6 +72,17 @@ ApplicationWindow {
         }
         pendingAction = action;
         unsavedDialog.visible = true;
+    }
+
+    // The dialog's Discard: drop the unsaved marks and continue whatever was
+    // asked — opening another PDF, or quitting.
+    function discardChanges() {
+        unsavedDialog.visible = false;
+        if (pendingAction) {
+            const run = pendingAction;
+            pendingAction = null;
+            run();
+        }
     }
 
     onWidthChanged: if (!userZoomed) fitZoom()
@@ -112,6 +136,7 @@ ApplicationWindow {
     Shortcut { sequence: "Space"; context: Qt.ApplicationShortcut; enabled: !win.textEditing; onActivated: win.scrollToPage(win.currentPage + 1) }
     Shortcut { sequence: "?"; context: Qt.ApplicationShortcut; enabled: !win.textEditing; onActivated: win.helpVisible = !win.helpVisible }
     Shortcut { sequences: ["Q", "Ctrl+Q"]; context: Qt.ApplicationShortcut; enabled: !win.textEditing; onActivated: win.withSave(function () { Qt.quit() }) }
+    Shortcut { sequence: "B"; context: Qt.ApplicationShortcut; onActivated: win.barsHidden = !win.barsHidden }
     Shortcut { sequence: "Esc"; context: Qt.ApplicationShortcut; onActivated: {
         if (win.helpVisible)
             win.helpVisible = false;
@@ -161,8 +186,10 @@ ApplicationWindow {
 
         EditorBar {
             id: editorBar
+            objectName: "editorBar"
             anchors.horizontalCenter: parent.horizontalCenter
             y: 14
+            visible: !win.barsHidden
             paletteColors: win.paletteColors
             accent: theme.accent
             enabled: backend.hasDocument
@@ -174,7 +201,7 @@ ApplicationWindow {
         // ---- Page navigation and zoom ----
         Rectangle {
             id: nav
-            visible: backend.hasDocument
+            visible: backend.hasDocument && !win.barsHidden
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 14
@@ -219,6 +246,29 @@ ApplicationWindow {
                 BarButton { text: "+"; toolTipText: qsTr("Zoom in") + " (+)"; onClicked: win.zoomBy(1.25) }
                 BarButton { text: qsTr("Fit"); toolTipText: qsTr("Fit the width") + " (Ctrl+0)"; onClicked: win.fitZoom() }
             }
+        }
+
+        // A quiet way back to the tool bars while B has hidden them.
+        Rectangle {
+            visible: win.barsHidden && backend.hasDocument
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 14
+            width: barsHintLabel.implicitWidth + 24
+            height: 30
+            radius: theme.radius
+            color: "#aa1c1c1e"
+            border.color: "#2c2c2f"
+
+            Label {
+                id: barsHintLabel
+                anchors.centerIn: parent
+                text: qsTr("Show tools (B)")
+                color: "#b0b0b6"
+                font.pixelSize: 12
+            }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: win.barsHidden = false }
         }
 
         // ---- Empty state ----
@@ -327,6 +377,7 @@ ApplicationWindow {
         // ---- Unsaved marks before leaving ----
         Rectangle {
             id: unsavedDialog
+            objectName: "unsavedDialog"
             visible: false
             anchors.fill: parent
             color: "#000000cc"
@@ -374,15 +425,10 @@ ApplicationWindow {
                             }
                         }
                         BarButton {
+                            id: discardButton
+                            objectName: "discardButton"
                             text: qsTr("Discard")
-                            onClicked: {
-                                unsavedDialog.visible = false;
-                                if (win.pendingAction) {
-                                    const run = win.pendingAction;
-                                    win.pendingAction = null;
-                                    run();
-                                }
-                            }
+                            onClicked: win.discardChanges()
                         }
                         BarButton {
                             id: saveButton
@@ -390,7 +436,10 @@ ApplicationWindow {
                             primary: true
                             accent: theme.accent
                             accentForeground: theme.accentForeground
-                            focus: true
+                            // No `focus: true` here: this dialog starts
+                            // invisible, and a focus claim from an invisible
+                            // item steals the window's keys at startup. The
+                            // dialog focuses this button when it opens.
                             Keys.onReturnPressed: backend.save()
                             Keys.onEnterPressed: backend.save()
                             onClicked: backend.save()

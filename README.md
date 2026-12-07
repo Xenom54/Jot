@@ -44,6 +44,7 @@ are unsaved marks.
 | `Ctrl+Shift+S` | Save a copy somewhere else |
 | `+` `−` `Ctrl+0` | Zoom in, out, fit the width |
 | `←` `→` `Space` | Previous page, next page |
+| `B` | Show and hide the tool bars (tools and shortcuts keep working) |
 | `?` | Show and hide the shortcut card |
 | `Q` | Quit |
 
